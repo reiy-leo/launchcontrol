@@ -1,0 +1,36 @@
+/* Search */
+"search.placeholder" = "検索";
+
+/* Background styles */
+"background.frosted_glass" = "すりガラス";
+"background.liquid_glass" = "リキッドガラス";
+"background.switch_to_liquid" = "リキッドガラスに切り替え";
+"background.switch_to_frosted" = "すりガラスに切り替え";
+
+/* Menu bar */
+"menubar.show_launchpad" = "Launchpadを表示";
+"menubar.quit" = "終了";
+
+/* Edit mode */
+"edit.done" = "完了";
+"edit.edit" = "編集";
+
+/* Common */
+"common.no_apps_found" = "アプリが見つかりません";
+
+/* Folder types */
+"folder.type.normal" = "通常";
+"folder.type.nine_grid" = "9グリッド";
+"folder.type.four_grid" = "4グリッド";
+"folder.type.strip" = "ストリップ";
+
+/* Settings */
+"settings.title" = "設定";
+"settings.grid" = "グリッド";
+"settings.rows" = "行";
+"settings.columns" = "列";
+
+/* Create folder */
+"folder.create.title" = "フォルダを作成";
+"folder.create.save" = "保存";
+"folder.create.name_placeholder" = "フォルダ名";

@@ -1,0 +1,7 @@
+.build/
+.claude/
+.swiftpm/
+.trae/
+.workbuddy/
+dist/
+release/

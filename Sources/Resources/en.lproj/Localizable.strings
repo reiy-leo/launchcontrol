@@ -1,0 +1,36 @@
+/* Search */
+"search.placeholder" = "Search";
+
+/* Background styles */
+"background.frosted_glass" = "Frosted Glass";
+"background.liquid_glass" = "Liquid Glass";
+"background.switch_to_liquid" = "Switch to Liquid Glass";
+"background.switch_to_frosted" = "Switch to Frosted Glass";
+
+/* Menu bar */
+"menubar.show_launchpad" = "Show Launchpad";
+"menubar.quit" = "Quit";
+
+/* Edit mode */
+"edit.done" = "Done";
+"edit.edit" = "Edit";
+
+/* Common */
+"common.no_apps_found" = "No apps found";
+
+/* Folder types */
+"folder.type.normal" = "Normal";
+"folder.type.nine_grid" = "9-Grid";
+"folder.type.four_grid" = "4-Grid";
+"folder.type.strip" = "Strip";
+
+/* Settings */
+"settings.title" = "Settings";
+"settings.grid" = "Grid";
+"settings.rows" = "Rows";
+"settings.columns" = "Columns";
+
+/* Create folder */
+"folder.create.title" = "Create Folder";
+"folder.create.save" = "Save";
+"folder.create.name_placeholder" = "Folder Name";

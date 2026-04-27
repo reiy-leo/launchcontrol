@@ -1,0 +1,36 @@
+/* Search */
+"search.placeholder" = "搜索";
+
+/* Background styles */
+"background.frosted_glass" = "磨砂玻璃";
+"background.liquid_glass" = "液体玻璃";
+"background.switch_to_liquid" = "切换到液体玻璃";
+"background.switch_to_frosted" = "切换到磨砂玻璃";
+
+/* Menu bar */
+"menubar.show_launchpad" = "显示启动台";
+"menubar.quit" = "退出";
+
+/* Edit mode */
+"edit.done" = "完成";
+"edit.edit" = "编辑";
+
+/* Common */
+"common.no_apps_found" = "未找到应用";
+
+/* Folder types */
+"folder.type.normal" = "普通";
+"folder.type.nine_grid" = "九宫格";
+"folder.type.four_grid" = "四宫格";
+"folder.type.strip" = "长条";
+
+/* Settings */
+"settings.title" = "设置";
+"settings.grid" = "网格";
+"settings.rows" = "行数";
+"settings.columns" = "列数";
+
+/* Create folder */
+"folder.create.title" = "创建文件夹";
+"folder.create.save" = "保存";
+"folder.create.name_placeholder" = "文件夹名称";

@@ -1,0 +1,64 @@
+name: Build Universal
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+
+      - name: Build arm64
+        run: |
+          swift build -c release --arch arm64
+          cp .build/arm64-apple-macosx/release/LaunchControl .build/LaunchControl-arm64
+
+      - name: Build x86_64
+        run: |
+          swift build -c release --arch x86_64
+          cp .build/x86_64-apple-macosx/release/LaunchControl .build/LaunchControl-x86_64
+
+      - name: Create universal binary
+        run: |
+          lipo -create \
+            .build/LaunchControl-arm64 \
+            .build/LaunchControl-x86_64 \
+            -output .build/LaunchControl-universal
+          lipo -info .build/LaunchControl-universal
+
+      - name: Package .app bundle
+        run: |
+          APP_DIR="dist/LaunchControl.app"
+          mkdir -p "$APP_DIR/Contents/MacOS"
+          mkdir -p "$APP_DIR/Contents/Resources"
+
+          cp .build/LaunchControl-universal "$APP_DIR/Contents/MacOS/LaunchControl"
+          chmod +x "$APP_DIR/Contents/MacOS/LaunchControl"
+
+          cp Sources/Info.plist "$APP_DIR/Contents/Info.plist"
+          cp -R Sources/Resources/* "$APP_DIR/Contents/Resources/"
+
+          cd dist
+          zip -r -y LaunchControl.zip LaunchControl.app
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LaunchControl
+          path: dist/LaunchControl.zip
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/LaunchControl.zip
+          generate_release_notes: true
