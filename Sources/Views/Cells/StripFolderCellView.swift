@@ -153,16 +153,20 @@ struct StripFolderCellView: View {
     @ViewBuilder
     private func verticalIconStrip(iconSize: CGFloat, items: [AppEntry]) -> some View {
         let totalCount = items.count
-        let availableSpace = totalHeight - 20
-        ZStack(alignment: .topLeading) {
-            // 反向枚举：最上方的图标最后渲染（在最上层）
-            ForEach(Array(items.enumerated()).reversed(), id: \.element.id) { index, item in
+        let availableSpace = totalHeight - cellSpacing
+
+        // 计算重叠间距：让所有图标在可用空间内均匀分布
+        let overlapSpacing: CGFloat = totalCount > 1 ? -(iconSize - availableSpace / CGFloat(totalCount - 1)) : 0
+        let effectiveSpacing = max(-iconSize * 0.8, overlapSpacing) // 限制最大重叠为80%
+
+        VStack(spacing: effectiveSpacing) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 Image(nsImage: IconCacheService.shared.icon(for: item.url, size: iconSize))
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: iconSize, height: iconSize)
                     .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2))
-                    .offset(y: computedOffset(for: index, totalCount: totalCount, iconSize: iconSize, availableSpace: availableSpace))
+                    .zIndex(Double(totalCount - index)) // 确保第一个图标在最上层
                     .onTapGesture {
                         onAppLaunch?(item)
                     }
@@ -175,7 +179,8 @@ struct StripFolderCellView: View {
                     }
             }
         }
-        .frame(width: iconSize, height: availableSpace)
+        .frame(width: iconSize, alignment: .top)
+        .frame(maxHeight: availableSpace)
     }
 
     // 计算每个图标的 offset，使得图标均匀分布并填满整个应用条
