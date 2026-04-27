@@ -10,6 +10,19 @@
 /* Menu bar */
 "menubar.show_launchpad" = "显示启动台";
 "menubar.quit" = "退出";
+"menubar.launch_at_login" = "开机自启动";
+"menubar.keyboard_shortcuts" = "快捷键";
+"menubar.settings" = "设置";
+"menubar.about" = "关于 LaunchControl";
+
+/* Keyboard Shortcuts */
+"shortcuts.toggle_launchpad" = "切换启动台";
+"shortcuts.quit" = "退出 LaunchControl";
+"shortcuts.focus_search" = "聚焦搜索框";
+"shortcuts.prev_page" = "上一页";
+"shortcuts.next_page" = "下一页";
+"shortcuts.create_folder" = "创建文件夹";
+"shortcuts.reorder" = "重新排序应用";
 
 /* Edit mode */
 "edit.done" = "完成";
@@ -29,6 +42,9 @@
 "settings.grid" = "网格";
 "settings.rows" = "行数";
 "settings.columns" = "列数";
+"settings.general" = "通用";
+"settings.about" = "关于";
+"settings.show_menu_bar_icon" = "显示菜单栏图标";
 
 /* Create folder */
 "folder.create.title" = "创建文件夹";

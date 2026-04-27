@@ -105,6 +105,9 @@ struct LaunchpadView: View {
                         },
                         onStripResize: { folderID, newLength in
                             state.resizeStripFolder(folderID: folderID, newLength: newLength)
+                        },
+                        onStripToggleOrientation: { folderID in
+                            state.toggleStripOrientation(folderID: folderID)
                         }
                     )
 

@@ -14,11 +14,14 @@ struct NineGridFolderCellView: View {
     @State private var isHovered = false
 
     var body: some View {
-        let pad = cellSpacing / 2
-        let miniIconSize = (areaWidth - pad * 2 - 4) / 3
+        // 可视区域占满整个 2x2 图标范围，只留少量边距
+        let iconSize = min(areaWidth, areaHeight) - 8
+        let cornerRadius = iconSize * 0.10
+        let miniIconSize = (iconSize - 12) / 3
         let items = Array(folder.items.prefix(12))
 
         ZStack(alignment: .bottom) {
+            // 居中的文件夹可视区域（占满 2x2 范围）
             VStack(spacing: 2) {
                 ForEach(0..<3, id: \.self) { row in
                     HStack(spacing: 2) {
@@ -29,14 +32,16 @@ struct NineGridFolderCellView: View {
                     }
                 }
             }
-            .padding(pad)
+            .padding(4)
+            .frame(width: iconSize, height: iconSize)
             .background(.ultraThinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: cellSpacing / 2 + 2))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             .overlay(
-                RoundedRectangle(cornerRadius: cellSpacing / 2 + 2)
+                RoundedRectangle(cornerRadius: cornerRadius)
                     .strokeBorder(Color.accentColor, lineWidth: isDropTarget ? 3 : 0)
             )
 
+            // 文件夹名称（在可视区域下方，紧贴底部）
             Text(folder.displayName)
                 .font(.system(size: 11))
                 .lineLimit(1)

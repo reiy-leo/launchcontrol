@@ -20,28 +20,30 @@ struct FourGridFolderCellView: View {
     }
 
     var body: some View {
-        let pad = cellSpacing / 2
-        let iconW = (totalWidth - pad * 2 - 2) / 2
-        let iconH = (totalHeight - pad * 2 - 2) / 2
-        let iconSize = min(iconW, iconH)
+        // 可视区域占满整个 2x2 图标范围，只留少量边距给文件夹名称
+        let iconSize = min(totalWidth, totalHeight) - 8
+        let cornerRadius = iconSize * 0.10
+        let previewSize = (iconSize - 12) / 2
         let items = Array(folder.items.prefix(6))
 
         ZStack(alignment: .bottom) {
+            // 居中的文件夹可视区域（占满 2x2 范围）
             VStack(spacing: 2) {
                 HStack(spacing: 2) {
-                    iconCell(items, index: 0, iconSize: iconSize)
-                    iconCell(items, index: 1, iconSize: iconSize)
+                    iconCell(items, index: 0, iconSize: previewSize)
+                    iconCell(items, index: 1, iconSize: previewSize)
                 }
                 HStack(spacing: 2) {
-                    iconCell(items, index: 2, iconSize: iconSize)
-                    previewCell(items: items, iconSize: iconSize)
+                    iconCell(items, index: 2, iconSize: previewSize)
+                    previewCell(items: items, iconSize: previewSize)
                 }
             }
-            .padding(pad)
+            .padding(4)
+            .frame(width: iconSize, height: iconSize)
             .background(.ultraThinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: cellSpacing / 2 + 2))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             .overlay(
-                RoundedRectangle(cornerRadius: cellSpacing / 2 + 2)
+                RoundedRectangle(cornerRadius: cornerRadius)
                     .strokeBorder(Color.accentColor, lineWidth: isDropTarget ? 3 : 0)
             )
 

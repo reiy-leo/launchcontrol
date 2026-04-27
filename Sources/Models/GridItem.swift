@@ -24,8 +24,7 @@ struct Folder: GridPlacable, Codable {
         switch folderType {
         case .normal: return 1
         case .nineGrid: return 2
-        case .fourGrid(.horizontal): return 2
-        case .fourGrid(.vertical): return 1
+        case .fourGrid(_): return 2  // 四宫格始终占用2列
         case .strip(.horizontal, let len): return len
         case .strip(.vertical, _): return 1
         }
@@ -35,8 +34,7 @@ struct Folder: GridPlacable, Codable {
         switch folderType {
         case .normal: return 1
         case .nineGrid: return 2
-        case .fourGrid(.horizontal): return 1
-        case .fourGrid(.vertical): return 2
+        case .fourGrid(_): return 2  // 四宫格始终占用2行（共4个图标位置）
         case .strip(.horizontal, _): return 1
         case .strip(.vertical, let len): return len
         }

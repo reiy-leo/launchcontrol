@@ -6,6 +6,11 @@ struct NormalFolderOverlayView: View {
     let state: LaunchpadState
     let onDismiss: () -> Void
 
+    /// 动态解析文件夹（处理 shuffle 等操作后数据更新）
+    private var resolvedFolder: Folder {
+        state.folders.first { $0.id == folder.id } ?? folder
+    }
+
     var body: some View {
         ZStack {
             Color.black.opacity(0.4)
@@ -17,7 +22,7 @@ struct NormalFolderOverlayView: View {
             VStack(spacing: 16) {
                 // Header with title and action buttons
                 HStack {
-                    Text(folder.displayName)
+                    Text(resolvedFolder.displayName)
                         .font(.title2.bold())
                         .foregroundStyle(.white)
                     Spacer()
@@ -38,7 +43,7 @@ struct NormalFolderOverlayView: View {
                         // Dissolve
                         Button {
                             onDismiss()
-                            state.dissolveFolder(folder)
+                            state.dissolveFolder(resolvedFolder)
                         } label: {
                             Image(systemName: "folder.badge.minus")
                                 .font(.system(size: 14, weight: .medium))
@@ -55,10 +60,10 @@ struct NormalFolderOverlayView: View {
 
                 // App icons at same size as grid
                 let iconSize = cellSize * 0.8
-                let columns = Array(repeating: GridItem(.fixed(iconSize + 12), spacing: 8), count: 4)
+                let columns = Array(repeating: GridItem(.fixed(iconSize + 12), spacing: 8), count: 5)
 
                 LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(folder.items) { item in
+                    ForEach(resolvedFolder.items) { item in
                         VStack(spacing: 6) {
                             Image(nsImage: IconCacheService.shared.icon(for: item.url, size: iconSize))
                                 .resizable()
@@ -83,10 +88,10 @@ struct NormalFolderOverlayView: View {
             }
             .background(backgroundMaterial)
             .clipShape(RoundedRectangle(cornerRadius: 20))
-            .frame(maxWidth: cellSize * 5)
+            .frame(maxWidth: cellSize * 6)
             .transition(.scale.combined(with: .opacity))
         }
-        .animation(.spring(duration: 0.3), value: folder.id)
+        .animation(.spring(duration: 0.3), value: resolvedFolder.id)
     }
 
     @ViewBuilder

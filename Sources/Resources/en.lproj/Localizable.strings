@@ -10,6 +10,19 @@
 /* Menu bar */
 "menubar.show_launchpad" = "Show Launchpad";
 "menubar.quit" = "Quit";
+"menubar.launch_at_login" = "Launch at Login";
+"menubar.keyboard_shortcuts" = "Keyboard Shortcuts";
+"menubar.settings" = "Settings";
+"menubar.about" = "About LaunchControl";
+
+/* Keyboard Shortcuts */
+"shortcuts.toggle_launchpad" = "Toggle Launchpad";
+"shortcuts.quit" = "Quit LaunchControl";
+"shortcuts.focus_search" = "Focus search field";
+"shortcuts.prev_page" = "Previous page";
+"shortcuts.next_page" = "Next page";
+"shortcuts.create_folder" = "Create folder";
+"shortcuts.reorder" = "Reorder apps";
 
 /* Edit mode */
 "edit.done" = "Done";
@@ -29,6 +42,9 @@
 "settings.grid" = "Grid";
 "settings.rows" = "Rows";
 "settings.columns" = "Columns";
+"settings.general" = "General";
+"settings.about" = "About";
+"settings.show_menu_bar_icon" = "Show menu bar icon";
 
 /* Create folder */
 "folder.create.title" = "Create Folder";

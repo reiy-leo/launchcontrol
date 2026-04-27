@@ -76,7 +76,9 @@ final class LaunchpadState: ObservableObject {
 
     func addAppToFolder(app: AppEntry, folderID: UUID) {
         guard let index = folders.firstIndex(where: { $0.id == folderID }) else { return }
-        folders[index].items.append(app)
+        var folder = folders[index]
+        folder.items.append(app)
+        folders[index] = folder  // 重新赋值以触发 @Published
         apps.removeAll { $0.id == app.id }
         save()
     }
@@ -89,16 +91,33 @@ final class LaunchpadState: ObservableObject {
 
     func shuffleFolder(_ folderID: UUID) {
         guard let index = folders.firstIndex(where: { $0.id == folderID }) else { return }
-        folders[index].items.shuffle()
+        var folder = folders[index]
+        folder.items.shuffle()
+        folders[index] = folder  // 重新赋值以触发 @Published
         save()
     }
 
     func resizeStripFolder(folderID: UUID, newLength: Int) {
         guard let index = folders.firstIndex(where: { $0.id == folderID }) else { return }
         let clamped = max(1, min(gridConfig.columns, newLength))
-        switch folders[index].folderType {
+        var folder = folders[index]
+        switch folder.folderType {
         case .strip(let orientation, _):
-            folders[index].folderType = .strip(orientation: orientation, length: clamped)
+            folder.folderType = .strip(orientation: orientation, length: clamped)
+            folders[index] = folder  // 重新赋值以触发 @Published
+        default: break
+        }
+        save()
+    }
+
+    func toggleStripOrientation(folderID: UUID) {
+        guard let index = folders.firstIndex(where: { $0.id == folderID }) else { return }
+        var folder = folders[index]
+        switch folder.folderType {
+        case .strip(let orientation, let length):
+            let newOrientation: StripOrientation = orientation == .horizontal ? .vertical : .horizontal
+            folder.folderType = .strip(orientation: newOrientation, length: length)
+            folders[index] = folder  // 重新赋值以触发 @Published
         default: break
         }
         save()

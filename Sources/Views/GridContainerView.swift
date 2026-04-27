@@ -9,6 +9,7 @@ struct GridContainerView: View {
     var onAppDropOntoFolder: ((UUID, Folder) -> Void)? = nil
     var onItemReorder: ((UUID, UUID) -> Void)? = nil
     var onStripResize: ((UUID, Int) -> Void)? = nil
+    var onStripToggleOrientation: ((UUID) -> Void)? = nil
     var onDropOntoForFolder: ((UUID, UUID) -> Void)? = nil
 
     private var pageResult: GridPlacementEngine.PageResult {
@@ -119,7 +120,11 @@ struct GridContainerView: View {
                 onResize: onStripResize.map { callback in
                     { newLength in callback(folder.id, newLength) }
                 },
-                onFolderTap: { onFolderTap(folder) }
+                onFolderTap: { onFolderTap(folder) },
+                onToggleOrientation: onStripToggleOrientation.map { callback in
+                    { callback(folder.id) }
+                },
+                onAppLaunch: { app in onAppLaunch(app) }
             )
         }
     }

@@ -12,36 +12,36 @@ struct NormalFolderCellView: View {
     @State private var isHovered = false
 
     var body: some View {
-        let iconSize = cellSize * 0.5
-        let cornerRadius = cellSize * 0.1
-        let miniIconSize = iconSize * 0.25
+        let iconSize = cellSize * 0.65  // 比普通应用图标小一些
+        let cornerRadius = iconSize * 0.10
+        let miniIconSize = (iconSize - 16) / 3  // 增加内边距，使内部图标更小
         let items = Array(folder.items.prefix(9))
 
-        VStack(spacing: 4) {
+        VStack(spacing: 6) {
             ZStack {
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .fill(.ultraThinMaterial)
                     .frame(width: iconSize, height: iconSize)
                     .overlay(
                         RoundedRectangle(cornerRadius: cornerRadius)
-                            .strokeBorder(Color.accentColor, lineWidth: isDropTarget ? 2 : 0)
+                            .strokeBorder(Color.accentColor, lineWidth: isDropTarget ? 3 : 0)
                     )
 
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(miniIconSize), spacing: 0.5), count: 3), spacing: 0.5) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(miniIconSize), spacing: 3), count: 3), spacing: 3) {
                     ForEach(0..<9, id: \.self) { index in
                         if index < items.count {
                             Image(nsImage: IconCacheService.shared.icon(for: items[index].url, size: miniIconSize))
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
                                 .frame(width: miniIconSize, height: miniIconSize)
-                                .clipShape(RoundedRectangle(cornerRadius: miniIconSize * 0.18))
+                                .clipShape(RoundedRectangle(cornerRadius: miniIconSize * 0.2))
                         } else {
                             Color.clear
                                 .frame(width: miniIconSize, height: miniIconSize)
                         }
                     }
                 }
-                .frame(width: iconSize, height: iconSize)
+                .frame(width: iconSize - 12, height: iconSize - 12)  // 增加内边距
             }
 
             Text(folder.displayName)
