@@ -10,8 +10,11 @@ struct StripFolderCellView: View {
     var onDrop: ((UUID) -> Void)? = nil
     var onResize: ((Int) -> Void)? = nil
     var onFolderTap: (() -> Void)? = nil
+    var onToggleOrientation: (() -> Void)? = nil
+    var onAppLaunch: ((AppEntry) -> Void)? = nil
 
     @State private var isHovered = false
+    @State private var hoveredItemIndex: Int? = nil
     @State private var isDropTarget = false
 
     private var isHorizontal: Bool {
@@ -28,67 +31,61 @@ struct StripFolderCellView: View {
         let iconSize = cellSize * 0.8
         let items = folder.items
         let pad = cellSpacing / 2
-        let availableWidth = totalWidth - pad * 2
-
-        // Auto-overlap: compute spacing to fit all icons within available space
-        let computedSpacing: CGFloat = {
-            if items.count <= 1 { return 0 }
-            let totalIconWidth = iconSize * CGFloat(items.count)
-            if totalIconWidth <= availableWidth {
-                return 8
-            }
-            return (availableWidth - totalIconWidth) / CGFloat(items.count - 1)
-        }()
+        let _ = print("[StripFolder] name=\(folder.displayName) totalWidth=\(totalWidth) cellSpacing=\(cellSpacing) iconSize=\(iconSize) items.count=\(items.count)")
 
         VStack(spacing: 4) {
-            ZStack(alignment: .topTrailing) {
+            ZStack {
+                // Main content — 显示所有图标，不截断
                 Group {
                     if isHorizontal {
-                        HStack(spacing: isHovered ? 8 : computedSpacing) {
-                            ForEach(items) { item in
-                                iconView(item, size: iconSize)
-                            }
-                        }
-                        .frame(height: iconSize)
+                        horizontalIconStrip(iconSize: iconSize, items: items)
                     } else {
-                        VStack(spacing: isHovered ? 8 : computedSpacing) {
-                            ForEach(items) { item in
-                                iconView(item, size: iconSize)
-                            }
-                        }
-                        .frame(width: iconSize)
+                        verticalIconStrip(iconSize: iconSize, items: items)
                     }
                 }
                 .padding(pad)
                 .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: cellSpacing / 2 + 2))
+                .background(Color.red.opacity(0.2)) // 调试：红色背景显示ZStack范围
+                .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2))
                 .overlay(
-                    RoundedRectangle(cornerRadius: cellSpacing / 2 + 2)
+                    RoundedRectangle(cornerRadius: iconSize * 0.2)
                         .strokeBorder(Color.accentColor, lineWidth: isDropTarget ? 3 : 0)
                 )
-                .animation(.spring(duration: 0.4, bounce: 0.3), value: isHovered)
 
-                // Resize handle — visible on hover
-                if isHovered, onResize != nil {
-                    resizeHandle
+                // Top-right controls — visible on hover
+                if isHovered {
+                    HStack(spacing: 8) {
+                        // Orientation toggle
+                        if onToggleOrientation != nil {
+                            Button {
+                                onToggleOrientation?()
+                            } label: {
+                                Image(systemName: "repeat")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.8))
+                                    .padding(4)
+                                    .background(Circle().fill(.black.opacity(0.3)))
+                                    .rotationEffect(isHorizontal ? .zero : Angle(degrees: 270))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .offset(x: -4, y: 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 }
             }
             .onTapGesture {
                 onFolderTap?()
             }
 
-            if !isHovered {
-                Text(folder.displayName)
-                    .font(.system(size: 11))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .foregroundStyle(.white)
-                    .shadow(radius: 2)
-            }
+            Text(folder.displayName)
+                .font(.system(size: 11))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(.white)
+                .shadow(radius: 2)
         }
         .frame(width: totalWidth, height: totalHeight)
-        .scaleEffect(isHovered ? 1.05 : 1.0)
-        .animation(.easeOut(duration: 0.12), value: isHovered)
         .onHover { hovering in
             isHovered = hovering
         }
@@ -118,37 +115,104 @@ struct StripFolderCellView: View {
         }
     }
 
-    // MARK: - Resize Handle
-
+    // MARK: - Horizontal Icon Strip
     @ViewBuilder
-    private var resizeHandle: some View {
-        Image(systemName: "arrow.left.and.right.circle.fill")
-            .font(.system(size: 16))
-            .foregroundStyle(.white.opacity(0.8))
-            .background(
-                Circle().fill(.black.opacity(0.3)).frame(width: 22, height: 22)
-            )
-            .offset(x: -4, y: 4)
-            .gesture(
-                DragGesture()
-                    .onEnded { value in
-                        let step = cellSize + cellSpacing
-                        let currentPixels = cellSize * CGFloat(currentLength) + cellSpacing * CGFloat(currentLength - 1)
-                        let newLen = max(1, Int(round((currentPixels + value.translation.width) / step)))
-                        if newLen != currentLength {
-                            onResize?(newLen)
+    private func horizontalIconStrip(iconSize: CGFloat, items: [AppEntry]) -> some View {
+        let totalCount = items.count
+        let availableSpace = totalWidth - cellSpacing
+        
+        // 计算重叠间距：让所有图标在可用空间内均匀分布
+        let overlapSpacing: CGFloat = totalCount > 1 ? -(iconSize - availableSpace / CGFloat(totalCount - 1)) : 0
+        let effectiveSpacing = max(-iconSize * 0.8, overlapSpacing) // 限制最大重叠为80%
+        
+        HStack(spacing: effectiveSpacing) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                Image(nsImage: IconCacheService.shared.icon(for: item.url, size: iconSize))
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: iconSize, height: iconSize)
+                    .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2))
+                    .zIndex(Double(totalCount - index)) // 确保第一个图标在最上层
+                    .onTapGesture {
+                        onAppLaunch?(item)
+                    }
+                    .onHover { hovering in
+                        if hovering {
+                            hoveredItemIndex = index
+                        } else if hoveredItemIndex == index {
+                            hoveredItemIndex = nil
                         }
                     }
-            )
+            }
+        }
+        .frame(width: availableSpace, alignment: .leading)
+        .frame(height: iconSize)
     }
 
-    // MARK: - Icon
+    // MARK: - Vertical Icon Strip
+    @ViewBuilder
+    private func verticalIconStrip(iconSize: CGFloat, items: [AppEntry]) -> some View {
+        let totalCount = items.count
+        let availableSpace = totalHeight - 20
+        ZStack(alignment: .topLeading) {
+            // 反向枚举：最上方的图标最后渲染（在最上层）
+            ForEach(Array(items.enumerated()).reversed(), id: \.element.id) { index, item in
+                Image(nsImage: IconCacheService.shared.icon(for: item.url, size: iconSize))
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: iconSize, height: iconSize)
+                    .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2))
+                    .offset(y: computedOffset(for: index, totalCount: totalCount, iconSize: iconSize, availableSpace: availableSpace))
+                    .onTapGesture {
+                        onAppLaunch?(item)
+                    }
+                    .onHover { hovering in
+                        if hovering {
+                            hoveredItemIndex = index
+                        } else if hoveredItemIndex == index {
+                            hoveredItemIndex = nil
+                        }
+                    }
+            }
+        }
+        .frame(width: iconSize, height: availableSpace)
+    }
 
-    private func iconView(_ item: AppEntry, size: CGFloat) -> some View {
-        Image(nsImage: IconCacheService.shared.icon(for: item.url, size: size))
-            .resizable()
-            .aspectRatio(contentMode: .fit)
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
+    // 计算每个图标的 offset，使得图标均匀分布并填满整个应用条
+    // availableSpace：横向时为可用宽度，纵向时为可用高度
+    private func computedOffset(for index: Int, totalCount: Int, iconSize: CGFloat, availableSpace: CGFloat) -> CGFloat {
+        if totalCount <= 1 { return 0 }
+
+        // 简化计算：第一个图标在位置 0，最后一个图标在位置 availableSpace - iconSize
+        // 所以间距 = (availableSpace - iconSize) / (totalCount - 1)
+        let spacing = (availableSpace - iconSize) / CGFloat(totalCount - 1)
+
+        // 调试输出
+        let _ = print("[computedOffset] index=\(index)/\(totalCount) iconSize=\(iconSize) availableSpace=\(availableSpace) spacing=\(spacing) result=\(CGFloat(index) * spacing)")
+
+        // 无 hover：直接返回均匀 offset
+        guard let hIdx = hoveredItemIndex else {
+            return CGFloat(index) * spacing
+        }
+
+        // 有 hover：被 hover 的图标及其相邻图标展开（减少重叠）
+        var total: CGFloat = 0
+        for i in 0..<index {
+            let distToHovered_i = abs(i - hIdx)
+            let distToHovered_i1 = abs(i + 1 - hIdx)
+            let s: CGFloat = {
+                if distToHovered_i == 0 || distToHovered_i1 == 0 {
+                    // hover 的图标对：轻微重叠（10%）
+                    return -iconSize * 0.1
+                } else {
+                    let minDist = min(distToHovered_i, distToHovered_i1)
+                    // 按距离梯度展开，但不超过默认间距
+                    let expanded = spacing + iconSize * 0.15 * CGFloat(minDist)
+                    return max(spacing, expanded) - iconSize
+                }
+            }()
+            total += iconSize + s
+        }
+        return total
     }
 }
