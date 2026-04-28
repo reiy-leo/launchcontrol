@@ -31,11 +31,10 @@ struct StripFolderCellView: View {
         let iconSize = cellSize * 0.8
         let items = folder.items
         let pad = cellSpacing / 2
-        let _ = print("[StripFolder] name=\(folder.displayName) totalWidth=\(totalWidth) cellSpacing=\(cellSpacing) iconSize=\(iconSize) items.count=\(items.count)")
 
         VStack(spacing: 4) {
             ZStack {
-                // Main content — 显示所有图标，不截断
+                // Main content — ZStack 逐个定位图标
                 Group {
                     if isHorizontal {
                         horizontalIconStrip(iconSize: iconSize, items: items)
@@ -45,17 +44,16 @@ struct StripFolderCellView: View {
                 }
                 .padding(pad)
                 .background(.ultraThinMaterial)
-                .background(Color.red.opacity(0.2)) // 调试：红色背景显示ZStack范围
                 .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2))
                 .overlay(
                     RoundedRectangle(cornerRadius: iconSize * 0.2)
                         .strokeBorder(Color.accentColor, lineWidth: isDropTarget ? 3 : 0)
                 )
+                .clipped() // overflow 直接 hide
 
                 // Top-right controls — visible on hover
                 if isHovered {
                     HStack(spacing: 8) {
-                        // Orientation toggle
                         if onToggleOrientation != nil {
                             Button {
                                 onToggleOrientation?()
@@ -88,6 +86,7 @@ struct StripFolderCellView: View {
         .frame(width: totalWidth, height: totalHeight)
         .onHover { hovering in
             isHovered = hovering
+            if !hovering { hoveredItemIndex = nil }
         }
         .onDrag {
             NSItemProvider(object: folder.id.uuidString as NSString)
@@ -115,109 +114,147 @@ struct StripFolderCellView: View {
         }
     }
 
-    // MARK: - Horizontal Icon Strip
+    // MARK: - Horizontal Icon Strip (ZStack + 逐个 offset)
     @ViewBuilder
     private func horizontalIconStrip(iconSize: CGFloat, items: [AppEntry]) -> some View {
         let totalCount = items.count
         let availableSpace = totalWidth - cellSpacing
-        
-        // 计算重叠间距：让所有图标在可用空间内均匀分布
-        let overlapSpacing: CGFloat = totalCount > 1 ? -(iconSize - availableSpace / CGFloat(totalCount - 1)) : 0
-        let effectiveSpacing = max(-iconSize * 0.8, overlapSpacing) // 限制最大重叠为80%
-        
-        HStack(spacing: effectiveSpacing) {
+
+        // 默认间距：均匀分布填满 availableSpace
+        let defaultSpacing = totalCount > 1
+            ? (availableSpace - iconSize) / CGFloat(totalCount - 1) - iconSize
+            : 0
+        // 限制最大重叠 80%
+        let clampedSpacing = max(-iconSize * 0.8, defaultSpacing)
+
+        ZStack(alignment: .topLeading) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 Image(nsImage: IconCacheService.shared.icon(for: item.url, size: iconSize))
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: iconSize, height: iconSize)
                     .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2))
-                    .zIndex(Double(totalCount - index)) // 确保第一个图标在最上层
+                    .saturation(hoveredItemIndex == nil || hoveredItemIndex == index ? 1.0 : 0.3)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.7), value: hoveredItemIndex)
+                    .offset(x: horizontalOffset(
+                        for: index,
+                        totalCount: totalCount,
+                        iconSize: iconSize,
+                        spacing: clampedSpacing
+                    ))
+                    .zIndex(hoveredItemIndex == index ? 1000 : Double(totalCount - index))
                     .onTapGesture {
                         onAppLaunch?(item)
                     }
                     .onHover { hovering in
-                        if hovering {
-                            hoveredItemIndex = index
-                        } else if hoveredItemIndex == index {
-                            hoveredItemIndex = nil
-                        }
+                        hoveredItemIndex = hovering ? index : nil
                     }
             }
         }
-        .frame(width: availableSpace, alignment: .leading)
-        .frame(height: iconSize)
+        .frame(width: availableSpace, height: iconSize, alignment: .topLeading)
     }
 
-    // MARK: - Vertical Icon Strip
+    // 计算横向每个图标的 x offset
+    private func horizontalOffset(
+        for index: Int,
+        totalCount: Int,
+        iconSize: CGFloat,
+        spacing: CGFloat
+    ) -> CGFloat {
+        guard index > 0 else { return 0 }
+
+        var total: CGFloat = 0
+        for i in 0..<index {
+            let pairSpacing = effectiveSpacing(
+                between: i,
+                and: i + 1,
+                hoveredIndex: hoveredItemIndex,
+                defaultSpacing: spacing,
+                iconSize: iconSize
+            )
+            total += iconSize + pairSpacing
+        }
+        return total
+    }
+
+    // MARK: - Vertical Icon Strip (ZStack + 逐个 offset)
     @ViewBuilder
     private func verticalIconStrip(iconSize: CGFloat, items: [AppEntry]) -> some View {
         let totalCount = items.count
         let availableSpace = totalHeight - cellSpacing
 
-        // 计算重叠间距：让所有图标在可用空间内均匀分布
-        let overlapSpacing: CGFloat = totalCount > 1 ? -(iconSize - availableSpace / CGFloat(totalCount - 1)) : 0
-        let effectiveSpacing = max(-iconSize * 0.8, overlapSpacing) // 限制最大重叠为80%
+        let defaultSpacing = totalCount > 1
+            ? (availableSpace - iconSize) / CGFloat(totalCount - 1) - iconSize
+            : 0
+        let clampedSpacing = max(-iconSize * 0.8, defaultSpacing)
 
-        VStack(spacing: effectiveSpacing) {
+        ZStack(alignment: .topLeading) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 Image(nsImage: IconCacheService.shared.icon(for: item.url, size: iconSize))
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: iconSize, height: iconSize)
                     .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.2))
-                    .zIndex(Double(totalCount - index)) // 确保第一个图标在最上层
+                    .saturation(hoveredItemIndex == nil || hoveredItemIndex == index ? 1.0 : 0.3)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.7), value: hoveredItemIndex)
+                    .offset(y: verticalOffset(
+                        for: index,
+                        totalCount: totalCount,
+                        iconSize: iconSize,
+                        spacing: clampedSpacing
+                    ))
+                    .zIndex(hoveredItemIndex == index ? 1000 : Double(totalCount - index))
                     .onTapGesture {
                         onAppLaunch?(item)
                     }
                     .onHover { hovering in
-                        if hovering {
-                            hoveredItemIndex = index
-                        } else if hoveredItemIndex == index {
-                            hoveredItemIndex = nil
-                        }
+                        hoveredItemIndex = hovering ? index : nil
                     }
             }
         }
-        .frame(width: iconSize, alignment: .top)
-        .frame(maxHeight: availableSpace)
+        .frame(width: iconSize, height: availableSpace, alignment: .topLeading)
     }
 
-    // 计算每个图标的 offset，使得图标均匀分布并填满整个应用条
-    // availableSpace：横向时为可用宽度，纵向时为可用高度
-    private func computedOffset(for index: Int, totalCount: Int, iconSize: CGFloat, availableSpace: CGFloat) -> CGFloat {
-        if totalCount <= 1 { return 0 }
+    // 计算纵向每个图标的 y offset
+    private func verticalOffset(
+        for index: Int,
+        totalCount: Int,
+        iconSize: CGFloat,
+        spacing: CGFloat
+    ) -> CGFloat {
+        guard index > 0 else { return 0 }
 
-        // 简化计算：第一个图标在位置 0，最后一个图标在位置 availableSpace - iconSize
-        // 所以间距 = (availableSpace - iconSize) / (totalCount - 1)
-        let spacing = (availableSpace - iconSize) / CGFloat(totalCount - 1)
-
-        // 调试输出
-        let _ = print("[computedOffset] index=\(index)/\(totalCount) iconSize=\(iconSize) availableSpace=\(availableSpace) spacing=\(spacing) result=\(CGFloat(index) * spacing)")
-
-        // 无 hover：直接返回均匀 offset
-        guard let hIdx = hoveredItemIndex else {
-            return CGFloat(index) * spacing
-        }
-
-        // 有 hover：被 hover 的图标及其相邻图标展开（减少重叠）
         var total: CGFloat = 0
         for i in 0..<index {
-            let distToHovered_i = abs(i - hIdx)
-            let distToHovered_i1 = abs(i + 1 - hIdx)
-            let s: CGFloat = {
-                if distToHovered_i == 0 || distToHovered_i1 == 0 {
-                    // hover 的图标对：轻微重叠（10%）
-                    return -iconSize * 0.1
-                } else {
-                    let minDist = min(distToHovered_i, distToHovered_i1)
-                    // 按距离梯度展开，但不超过默认间距
-                    let expanded = spacing + iconSize * 0.15 * CGFloat(minDist)
-                    return max(spacing, expanded) - iconSize
-                }
-            }()
-            total += iconSize + s
+            let pairSpacing = effectiveSpacing(
+                between: i,
+                and: i + 1,
+                hoveredIndex: hoveredItemIndex,
+                defaultSpacing: spacing,
+                iconSize: iconSize
+            )
+            total += iconSize + pairSpacing
         }
         return total
+    }
+
+    // 计算图标对 (i, i+1) 之间的有效间距
+    // 如果 i 或 i+1 是被 hover 的图标 → 重叠减少 20%（spacing * 0.8，更不重叠）
+    // 且默认重叠率超过 50% 才触发
+    private func effectiveSpacing(
+        between i: Int,
+        and j: Int,
+        hoveredIndex: Int?,
+        defaultSpacing: CGFloat,
+        iconSize: CGFloat
+    ) -> CGFloat {
+        let overlapPercent = abs(defaultSpacing) / iconSize
+        guard overlapPercent > 0.5 else { return defaultSpacing }
+
+        if let hIdx = hoveredIndex, hIdx == i || hIdx == j {
+            // 减少 20% 重叠 = spacing * 0.8（负值变小，更不重叠）
+            return defaultSpacing * 0.8
+        }
+        return defaultSpacing
     }
 }
