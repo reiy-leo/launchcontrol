@@ -12,6 +12,7 @@ struct StripFolderCellView: View {
     var onFolderTap: (() -> Void)? = nil
     var onToggleOrientation: (() -> Void)? = nil
     var onAppLaunch: ((AppEntry) -> Void)? = nil
+    var onAppDragOut: ((UUID, AppEntry) -> Void)? = nil  // (folderID, app)
 
     @State private var isHovered = false
     @State private var hoveredItemIndex: Int? = nil
@@ -149,6 +150,11 @@ struct StripFolderCellView: View {
                     .onHover { hovering in
                         hoveredItemIndex = hovering ? index : nil
                     }
+                    .onDrag {
+                        onAppDragOut?(folder.id, item)
+                        let dragData = "\(folder.id.uuidString):\(item.id.uuidString)"
+                        return NSItemProvider(object: dragData as NSString)
+                    }
             }
         }
         .frame(width: availableSpace, height: iconSize, alignment: .topLeading)
@@ -210,6 +216,11 @@ struct StripFolderCellView: View {
                     .onHover { hovering in
                         hoveredItemIndex = hovering ? index : nil
                     }
+                    .onDrag {
+                        onAppDragOut?(folder.id, item)
+                        let dragData = "\(folder.id.uuidString):\(item.id.uuidString)"
+                        return NSItemProvider(object: dragData as NSString)
+                    }
             }
         }
         .frame(width: iconSize, height: availableSpace, alignment: .topLeading)
@@ -239,7 +250,7 @@ struct StripFolderCellView: View {
     }
 
     // 计算图标对 (i, i+1) 之间的有效间距
-    // 如果 i 或 i+1 是被 hover 的图标 → 重叠减少 20%（spacing * 0.8，更不重叠）
+    // 如果 i 或 i+1 是被 hover 的图标 → 重叠减少 30%（spacing * 0.7，更不重叠）
     // 且默认重叠率超过 50% 才触发
     private func effectiveSpacing(
         between i: Int,
@@ -252,8 +263,8 @@ struct StripFolderCellView: View {
         guard overlapPercent > 0.5 else { return defaultSpacing }
 
         if let hIdx = hoveredIndex, hIdx == i || hIdx == j {
-            // 减少 20% 重叠 = spacing * 0.8（负值变小，更不重叠）
-            return defaultSpacing * 0.8
+            // 减少 30% 重叠 = spacing * 0.7（负值变小，更不重叠）
+            return defaultSpacing * 0.7
         }
         return defaultSpacing
     }

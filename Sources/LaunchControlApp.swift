@@ -144,22 +144,18 @@ final class LaunchpadWindowController {
         // 防止动画期间重复触发
         guard !isChangingPage else { return }
         isChangingPage = true
-
-        let engine = GridPlacementEngine(
-            columns: state.gridConfig.columns,
-            rows: state.gridConfig.rows
-        )
-        let pages = engine.paginate(items: state.filteredItems)
+        
+        let pages = state.getPages()
         let next = state.currentPage + direction
         guard next >= 0, next < pages.count else {
             isChangingPage = false
             return
         }
-
+        
         withAnimation(.easeInOut(duration: 0.2)) {
             state.currentPage = next
         }
-
+        
         // 动画结束后重置标志
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             self.isChangingPage = false
@@ -187,25 +183,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 确保应用以菜单栏助手模式运行
         NSApp.setActivationPolicy(.accessory)
-        print("DEBUG: applicationDidFinishLaunching called")
         
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         
         if let button = item.button {
-            print("DEBUG: Status item button created successfully")
             // 使用 bundle 中的 AppIcon.icns 作为菜单栏图标
             if let image = NSImage(named: "AppIcon") {
                 image.isTemplate = false
                 button.image = image
-                print("DEBUG: Image set successfully from bundle")
             } else {
                 // 备用方案：使用系统符号
                 if let image = NSImage(systemSymbolName: "rocket", accessibilityDescription: "LaunchControl") {
                     image.isTemplate = true
                     button.image = image
-                    print("DEBUG: Image set successfully from system symbol")
                 } else {
-                    print("ERROR: Failed to create image from both bundle and system symbol")
+                    NSLog("ERROR: Failed to create image from both bundle and system symbol")
                 }
             }
             button.image?.size = NSSize(width: 18, height: 18)
@@ -213,14 +205,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.target = self
             // 同时接收左键和右键事件
             button.sendAction(on: [.leftMouseDown, .rightMouseDown])
-            print("DEBUG: Button action set")
         } else {
-            print("ERROR: Failed to get status item button")
+            NSLog("ERROR: Failed to get status item button")
         }
         
         statusItem = item
         setupMenu()
-        print("DEBUG: Menu setup completed")
         
         // 启动时自动显示启动台
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {

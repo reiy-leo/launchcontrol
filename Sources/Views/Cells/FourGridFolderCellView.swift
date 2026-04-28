@@ -24,7 +24,7 @@ struct FourGridFolderCellView: View {
         let iconSize = min(totalWidth, totalHeight) - 8
         let cornerRadius = iconSize * 0.10
         let previewSize = (iconSize - 12) / 2
-        let items = Array(folder.items.prefix(6))
+        let items = Array(folder.items.prefix(7))
 
         ZStack(alignment: .bottom) {
             // 居中的文件夹可视区域（占满 2x2 范围）
@@ -102,7 +102,6 @@ struct FourGridFolderCellView: View {
             Color.clear.frame(width: iconSize, height: iconSize)
         }
     }
-
     @ViewBuilder
     private func previewCell(items: [AppEntry], iconSize: CGFloat) -> some View {
         let stackedSize = iconSize * 0.45
@@ -113,7 +112,7 @@ struct FourGridFolderCellView: View {
             }
             HStack(spacing: 1) {
                 miniIcon(at: 5, items: items, size: stackedSize)
-                Color.clear.frame(width: stackedSize, height: stackedSize)
+                miniIcon(at: 6, items: items, size: stackedSize)
             }
         }
         .frame(width: iconSize, height: iconSize)

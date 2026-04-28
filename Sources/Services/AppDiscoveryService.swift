@@ -20,7 +20,9 @@ final class AppDiscoveryService {
                 at: URL(fileURLWithPath: path),
                 includingPropertiesForKeys: nil,
                 options: [.skipsHiddenFiles]
-            ) else { continue }
+            ) else { 
+                continue 
+            }
 
             for url in contents where url.pathExtension == "app" {
                 guard let bundle = Bundle(url: url),

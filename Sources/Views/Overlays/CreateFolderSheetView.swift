@@ -33,10 +33,12 @@ struct CreateFolderSheetView: View {
                         .foregroundStyle(.white)
                     Spacer()
                     Button {
+                        // app1 = dragged app, app2 = target app
+                        // 目标应用 (app2) 在前，确保文件夹插入在目标位置
                         state.createFolder(
                             name: folderName,
                             folderType: selectedType,
-                            items: [app1, app2]
+                            items: [app2, app1]
                         )
                         onDismiss()
                     } label: {

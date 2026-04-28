@@ -5,6 +5,7 @@ struct NormalFolderOverlayView: View {
     let cellSize: CGFloat
     let state: LaunchpadState
     let onDismiss: () -> Void
+    var onAppDragOut: ((UUID, AppEntry) -> Void)? = nil
 
     /// 动态解析文件夹（处理 shuffle 等操作后数据更新）
     private var resolvedFolder: Folder {
@@ -70,6 +71,13 @@ struct NormalFolderOverlayView: View {
                                 .aspectRatio(contentMode: .fit)
                                 .frame(width: iconSize, height: iconSize)
                                 .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.18))
+                                .onDrag {
+                                    // 通知父视图拖拽开始
+                                    onAppDragOut?(folder.id, item)
+                                    // 编码拖拽数据
+                                    let dragData = "\(folder.id.uuidString):\(item.id.uuidString)"
+                                    return NSItemProvider(object: dragData as NSString)
+                                }
 
                             Text(item.displayName)
                                 .font(.system(size: 13))
@@ -89,6 +97,12 @@ struct NormalFolderOverlayView: View {
             .background(backgroundMaterial)
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .frame(maxWidth: cellSize * 6)
+            .overlay(
+                DragLeaveDetector {
+                    // 拖拽离开弹窗边界，立即隐藏
+                    onDismiss()
+                }
+            )
             .transition(.scale.combined(with: .opacity))
         }
         .animation(.spring(duration: 0.3), value: resolvedFolder.id)

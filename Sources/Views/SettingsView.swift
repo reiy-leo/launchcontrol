@@ -61,7 +61,7 @@ struct SettingsView: View {
                 try service.unregister()
             }
         } catch {
-            print("Failed to toggle launch at login: \(error)")
+            NSLog("Failed to toggle launch at login: \(error)")
         }
     }
 }

@@ -8,12 +8,13 @@ struct AppCellView: View {
     let onLaunch: () -> Void
     var onDropOnto: ((UUID) -> Void)? = nil
     var onDropOntoForFolder: ((UUID) -> Void)? = nil
-
+    var onAppDragOutFromFolder: ((UUID, UUID, UUID) -> Void)? = nil  // (folderID, appID, targetID)
+    
     @State private var isDropTarget = false
     @State private var isHovering = false
     @State private var isShaking = false
     @State private var dropTimerTask: Task<Void, Never>?
-    @State private var wasOptionPressedOnDrag = false
+    // wasOptionPressedOnDrag removed - now checking at drop time
 
     var body: some View {
         VStack(spacing: 6) {
@@ -24,7 +25,7 @@ struct AppCellView: View {
                 .clipShape(RoundedRectangle(cornerRadius: cellSize * 0.18))
                 .overlay(
                     RoundedRectangle(cornerRadius: cellSize * 0.18)
-                        .strokeBorder(isDropTarget ? (wasOptionPressedOnDrag ? Color.accentColor : Color.blue) : .clear, lineWidth: isDropTarget ? 3 : 0)
+                        .strokeBorder(isDropTarget && !NSEvent.modifierFlags.contains(.option) ? Color.blue : .clear, lineWidth: isDropTarget ? 3 : 0)
                         .animation(.easeInOut(duration: 0.15), value: isDropTarget)
                 )
                 .shakeEffect(amount: 4, isActive: isShaking)
@@ -50,7 +51,7 @@ struct AppCellView: View {
             isHovering = hovering
         }
         .onDrag {
-            wasOptionPressedOnDrag = NSEvent.modifierFlags.contains(.option)
+            // 不在 drag 开始时检测 Option 键，改在 drop 时检测
             return NSItemProvider(object: appID.uuidString as NSString)
         }
         .onDrop(of: [UTType.text], isTargeted: $isDropTarget) { providers in
@@ -66,9 +67,23 @@ struct AppCellView: View {
                 } else {
                     uuidStr = nil
                 }
-                if let uuidStr, let droppedID = UUID(uuidString: uuidStr), droppedID != appID {
+                
+                // 检查是否是 "folder_id:app_id" 格式（应用从文件夹中拖出）
+                if let uuidStr, uuidStr.contains(":") {
+                    let parts = uuidStr.split(separator: ":")
+                    if parts.count == 2,
+                       let folderID = UUID(uuidString: String(parts[0])),
+                       let appID = UUID(uuidString: String(parts[1])),
+                       appID != appID {
+                        DispatchQueue.main.async {
+                            // 通知父视图处理应用从文件夹中拖出的情况
+                            onAppDragOutFromFolder?(folderID, appID, self.appID)
+                        }
+                    }
+                } else                 if let uuidStr, let droppedID = UUID(uuidString: uuidStr), droppedID != appID {
                     DispatchQueue.main.async {
-                        if wasOptionPressedOnDrag {
+                        // 在 drop 时检测 Option 键（支持 drag 前或中按 Option）
+                        if NSEvent.modifierFlags.contains(.option) {
                             onDropOntoForFolder?(droppedID)
                         } else {
                             onDropOnto?(droppedID)

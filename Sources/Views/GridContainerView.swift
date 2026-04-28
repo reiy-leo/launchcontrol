@@ -11,6 +11,8 @@ struct GridContainerView: View {
     var onStripResize: ((UUID, Int) -> Void)? = nil
     var onStripToggleOrientation: ((UUID) -> Void)? = nil
     var onDropOntoForFolder: ((UUID, UUID) -> Void)? = nil
+    var onAppDragOutFromFolder: ((UUID, UUID, UUID) -> Void)? = nil  // (folderID, appID, targetID)
+    var onAppDragOut: ((UUID, AppEntry) -> Void)? = nil  // (folderID, app)
 
     private var pageResult: GridPlacementEngine.PageResult {
         let engine = GridPlacementEngine(columns: gridConfig.columns, rows: gridConfig.rows)
@@ -64,7 +66,8 @@ struct GridContainerView: View {
                     if let droppedApp = items.first(where: { $0.id == droppedID })?.asApp {
                         onFolderCreate?(droppedApp, app)
                     }
-                }
+                },
+                onAppDragOutFromFolder: onAppDragOutFromFolder
             )
         } else if let folder = item.asFolder {
             folderCellView(folder)
@@ -124,7 +127,8 @@ struct GridContainerView: View {
                 onToggleOrientation: onStripToggleOrientation.map { callback in
                     { callback(folder.id) }
                 },
-                onAppLaunch: { app in onAppLaunch(app) }
+                onAppLaunch: { app in onAppLaunch(app) },
+                onAppDragOut: onAppDragOut
             )
         }
     }
