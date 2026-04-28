@@ -9,15 +9,58 @@ protocol GridPlacable: Identifiable, Hashable {
 
 struct Folder: GridPlacable, Codable {
     let id: UUID
-    var displayName: String
+    private var localizedNames: [String: String] = [:]
     var folderType: FolderType
     var items: [AppEntry]
 
     init(id: UUID = UUID(), displayName: String, folderType: FolderType, items: [AppEntry]) {
         self.id = id
-        self.displayName = displayName
         self.folderType = folderType
         self.items = items
+        // 设置当前语言的名称
+        setLocalizedName(displayName)
+    }
+    
+    // 获取当前语言的名称
+    var displayName: String {
+        let locale = NSLocale.current.languageCode ?? "en"
+        let region = NSLocale.current.regionCode ?? ""
+        let localeKey = "\(locale)-\(region)"  // 例如 "zh-CN"
+        
+        // 优先使用完整的语言-地区代码
+        if let name = localizedNames[localeKey] {
+            return name
+        }
+        // 然后使用语言代码
+        if let name = localizedNames[locale] {
+            return name
+        }
+        // 最后使用英文作为后备
+        return localizedNames["en"] ?? "Folder"
+    }
+    
+    // 设置当前语言的名称
+    mutating func setLocalizedName(_ name: String) {
+        let locale = NSLocale.current.languageCode ?? "en"
+        let region = NSLocale.current.regionCode ?? ""
+        let localeKey = "\(locale)-\(region)"  // 例如 "zh-CN"
+        
+        localizedNames[localeKey] = name
+        
+        // 如果是英文，也设置到 "en" 键
+        if locale == "en" {
+            localizedNames["en"] = name
+        }
+    }
+    
+    // 获取所有本地化名称
+    func getAllLocalizedNames() -> [String: String] {
+        return localizedNames
+    }
+    
+    // 设置指定语言的名称
+    mutating func setLocalizedName(_ name: String, forLanguage language: String) {
+        localizedNames[language] = name
     }
 
     var columnSpan: Int {

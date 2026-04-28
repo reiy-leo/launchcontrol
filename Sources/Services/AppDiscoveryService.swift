@@ -32,7 +32,11 @@ final class AppDiscoveryService {
 
                 seen.insert(bundleID)
 
-                let name = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+                // 尝试获取本地化的应用名称
+                let localizedInfo = bundle.localizedInfoDictionary
+                let name = (localizedInfo?["CFBundleDisplayName"] as? String)
+                    ?? (localizedInfo?["CFBundleName"] as? String)
+                    ?? (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
                     ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
                     ?? url.deletingPathExtension().lastPathComponent
 

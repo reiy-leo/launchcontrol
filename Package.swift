@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "LaunchControl",
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v14)
     ],
@@ -12,7 +13,7 @@ let package = Package(
             path: "Sources",
             exclude: ["Info.plist", "Resources/AppIcon.iconset"],
             resources: [
-                .copy("Resources")
+                .process("Resources")
             ]
         )
     ]
